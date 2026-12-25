@@ -1,0 +1,290 @@
+<!doctype html>
+<!-- SHIJIMA — v2.1.0 -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SHIJIMA 静寂</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#e3e9ff;--dim:#8d97c0;--safe:#5ee6d0;--warn:#ffbe55;--red:#ff3b5c;--card:#141a33cc}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{background:radial-gradient(circle at 50% 0,#1b2352,#05060f 60%) fixed;color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible',system-ui,sans-serif;min-height:100vh;max-width:460px;margin:auto;padding:calc(62px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+body.hunt{background:#4a0714}
+h1,h2,.big{font-family:'Big Shoulders Display',Impact,sans-serif;line-height:1}h1{font-size:4.2rem;letter-spacing:.12em;text-shadow:0 0 24px var(--safe)}h2{font-size:2rem;margin:6px 0 10px}
+p{margin:8px 0;color:var(--dim)}section{display:none;text-align:center}section.on{display:block}
+header{position:fixed;top:env(safe-area-inset-top);left:0;right:0;max-width:460px;margin:auto;display:flex;justify-content:space-between;padding:10px 16px;z-index:3}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid #39447a;border-radius:16px;padding:14px;width:100%;margin-top:10px}
+button{font-weight:700}button:disabled{opacity:.3}.go{background:linear-gradient(#7ff5e0,#2bb8a4);color:#042420;border:0;box-shadow:0 5px 0 #146b60;font-size:1.15rem}
+.back{width:auto;display:block;margin:0 0 6px;padding:8px 14px;border-radius:30px}
+header button{width:auto;margin:0;border-radius:30px;padding:8px 14px}
+.card{display:flex;gap:14px;align-items:center;text-align:left}.card i{font-size:2.4rem;font-style:normal}.card small{display:block;color:var(--dim);font-weight:400}
+.sel{border-color:var(--safe);box-shadow:0 0 14px #5ee6d066}
+.steps{color:var(--safe);font-weight:700;letter-spacing:.3em}
+.group{background:var(--card);border-radius:16px;padding:10px 14px;margin-top:10px;text-align:left;overflow-wrap:anywhere}.group b{color:var(--safe)}
+#qr{background:#fff;padding:12px;width:204px;margin:10px auto;border-radius:12px}
+canvas{display:block;width:100%;height:34vh;margin:8px 0}
+.big{font-size:2.6rem}.hud{display:flex;justify-content:space-between;font-size:1.3rem;font-weight:700}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sheet{position:fixed;inset:auto 0 0;max-width:460px;max-height:80vh;overflow:auto;margin:auto;background:#10152c;border-radius:24px 24px 0 0;border-top:2px solid var(--safe);padding:18px 18px calc(18px + env(safe-area-inset-bottom));z-index:8}
+.sheet p,.sheet li{color:var(--ink);margin:8px 0}.sheet ol{padding-left:20px}
+#cueBox{position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));background:var(--ink);color:#05060f;font-weight:700;text-align:center;padding:10px;border-radius:14px;z-index:9}
+input[type=range]{padding:0}input[type=checkbox]{width:auto;margin-right:8px}#ver{text-align:center;font-size:.75rem;margin-top:18px}
+</style></head><body>
+<header><button id="bHelp">❔ Help</button><button id="bOpt">⚙️ <span id="meTag">Options</span></button></header>
+<div id="cueBox" hidden></div>
+
+<section id="home" class="on">
+<svg viewBox="0 0 200 170" width="78%" aria-label="A blind creature with huge ears"><circle cx="100" cy="80" r="76" fill="#222c66"/><path d="M58 70 8 18l20 82zM142 70l50-52-20 82z" fill="#05060f" stroke="#5ee6d0" stroke-width="2"/><path d="M100 30c45 0 62 45 48 140H52C38 75 55 30 100 30z" fill="#05060f"/><path d="M68 108q32 14 64 0-8 42-32 42t-32-42z" fill="#ff3b5c"/><path d="m70 110 8 14 7-10 7 15 8-13 8 13 7-15 7 10 8-14" fill="#fff"/></svg>
+<h1>SHIJIMA</h1><p>静寂 · make a sound and it finds you</p>
+<button class="go" id="bCreate">▶ Create game</button><button id="bJoin">📲 Join game</button>
+</section>
+
+<section id="pick"><button class="back" data-back="home">← Back</button><div class="steps">● ○ ○</div><h2>Pick a mission</h2><div id="cards"></div><div class="group" id="rules" hidden></div>
+<button class="go" id="bNext" disabled>Next</button></section>
+
+<section id="setup"><button class="back" data-back="pick">← Back</button><div class="steps">● ● ○</div><h2>Set the hunt</h2>
+<label>Lives<select id="nLives"><option>1</option><option selected>3</option><option>5</option></select></label>
+<label>Monster hearing<select id="sens"><option value="28">Forgiving</option><option value="20" selected>Sharp</option><option value="13">Razor sharp</option></select></label>
+<label>Monster noises<select id="freq"><option value="1.6">Rare</option><option value="1" selected>Normal</option><option value=".6">Restless</option></select></label>
+<p><label><input type="checkbox" id="phones">Sensor phone uses headphones</label></p>
+<button class="go" id="bOpen">Open lobby</button></section>
+
+<section id="join"><button class="back" data-back="home">← Back</button><h2>Join game</h2><input id="code" maxlength="4" placeholder="ROOM CODE" autocapitalize="characters">
+<p>Choose your role</p><div id="roles"></div><button class="go" id="bEnter">Enter lobby</button></section>
+
+<section id="lobby"><button class="back" id="bEdit" hidden>← Back</button><div class="steps">● ● ●</div><h2 id="lTitle">Lobby</h2><p id="lInfo">Connecting…</p>
+<div id="invite" hidden><div id="qr"></div><button id="bShare">🔗 Share invite link</button></div>
+<div id="groups"></div><button id="bRole">🎭 Change my role</button><div id="swap" hidden></div>
+<button class="go" id="bStart" hidden>Start the hunt</button></section>
+
+<section id="play"><div class="hud"><span id="lives"></span><span id="clock"></span></div>
+<div class="big" id="phase"></div><canvas id="wave"></canvas><p id="msg"></p>
+<button class="go" id="bHold">Hold 2s</button><button class="go" id="bPass">🤝 Passed!</button>
+<div class="pads" id="pads"><button data-s="step" data-p="-1">👣 Left</button><button data-s="step" data-p="1">👣 Right</button><button data-s="knock">✊ Knock</button><button data-s="breath">🌬️ Breathe</button></div>
+<button data-s="screech" id="bScr">👹 Screech</button>
+<div class="pads" id="ctl"><button id="bPause">⏸ Pause</button><button id="bStop">⏹ End round</button></div></section>
+
+<section id="result"><div class="big" id="rIcon" style="font-size:5rem"></div><h2 id="rTitle"></h2><p id="rText"></p><button class="go" id="bAgain">Back to lobby</button></section>
+
+<div class="sheet" id="help" hidden><h2>SHIJIMA 静寂</h2>
+<p><b>Shijima</b> is a poetic Japanese word for a deep hush, such as the stillness of the night. It is written 静寂 (more often read <i>seijaku</i>).</p>
+<ol><li>One phone is the <b>sensor</b>: it listens and feels for jolts.</li><li>Others scan its QR code and pick a role.</li><li>The <b>Game Master</b> starts the hunt.</li><li>Stay quiet for the 3-second calibration, then finish the mission.</li><li>Each noise in the red costs a life.</li></ol>
+<p>No dark room needed. Clear the floor and walk, don’t run.</p><button data-close>Close</button></div>
+<div class="sheet" id="opt" hidden><h2>Options</h2><input id="name" maxlength="16" placeholder="Your name">
+<select id="av"><option>🦊</option><option>🐼</option><option>🐸</option><option>🐙</option><option>🦉</option><option>🐯</option></select>
+<button id="bTest">🔊 Test sound</button><button id="bLeave">🚪 Leave game</button><button data-close>Done</button><p id="ver">Version 2.1.0</p></div>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+let ac,analyser,buf,peer,conns=[],muteUntil=0,jolt=0,wake;
+/* ---------- synthesised 3D sound ---------- */
+const DUR={step:1.8,knock:1,breath:2.6,screech:1.6,tick:.08,win:1};
+const LABEL={step:'👣 Footsteps',knock:'✊ Knocking',breath:'🌬️ Breathing',screech:'👹 SCREECH'};
+let cueT,redT;
+function spot(type,pan){
+  if(!LABEL[type])return;
+  $('cueBox').textContent=LABEL[type]+(pan<0?'  ◀ left':pan>0?'  right ▶':'  ▲ ahead');
+  $('cueBox').hidden=false;clearTimeout(cueT);cueT=setTimeout(()=>$('cueBox').hidden=true,DUR[type]*1000);
+  if(type==='screech'){document.body.classList.add('hunt');clearTimeout(redT);redT=setTimeout(()=>document.body.classList.remove('hunt'),1600);navigator.vibrate&&navigator.vibrate([300,100,300])}
+}
+function play(type,pan=0){
+  spot(type,pan);
+  if(!ac)return;
+  const t=ac.currentTime, out=ac.createPanner();
+  out.panningModel='HRTF';
+  if(out.positionX){out.positionX.value=pan*3;out.positionZ.value=pan? -.5:-1}else out.setPosition(pan*3,0,-1);
+  out.connect(ac.destination);
+  const env=(at,len,vol,attack=.01)=>{const g=ac.createGain();g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(vol,at+attack);g.gain.exponentialRampToValueAtTime(.001,at+len);g.connect(out);return g};
+  const noise=(at,len,freq,kind,vol,attack)=>{const b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=b;f.type=kind;f.frequency.value=freq;s.connect(f).connect(env(at,len,vol,attack));s.start(at)};
+  const tone=(at,len,a,b,wave,vol)=>{const o=ac.createOscillator();o.type=wave;o.frequency.setValueAtTime(a,at);o.frequency.exponentialRampToValueAtTime(b,at+len);o.connect(env(at,len,vol));o.start(at);o.stop(at+len)};
+  if(type==='step')for(let i=0;i<4;i++){noise(t+i*.45,.22,220,'lowpass',1.5);tone(t+i*.45,.18,80,40,'sine',.6)}
+  if(type==='knock')for(let i=0;i<3;i++)tone(t+i*.3,.15,190,60,'triangle',1);
+  if(type==='breath'){noise(t,1.3,700,'bandpass',.8,.7);noise(t+1.4,1.2,420,'bandpass',.6,.4)}
+  if(type==='screech'){[900,947,1310].forEach(f=>tone(t,1.5,f,f*.35,'sawtooth',.25));noise(t,1.2,2500,'bandpass',.7)}
+  if(type==='tick')tone(t,.06,1400,1200,'square',.15);
+  if(type==='win')[440,554,659].forEach((f,i)=>tone(t+i*.15,.6,f,f,'sine',.3));
+}
+/* host: play here and on joined phones, and ignore the mic while it sounds */
+function cue(type,pan=0){
+  play(type,pan);
+  conns.forEach(c=>c.open&&c.send({s:type,p:pan}));
+  if(!$('phones').checked||conns.length)muteUntil=Math.max(muteUntil,performance.now()+DUR[type]*1000+(type==='tick'?100:350));
+}
+
+/* ---------- sensors ---------- */
+let last=null;
+function onMotion(e){
+  let a=e.acceleration, m=0;
+  if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);
+  else if((a=e.accelerationIncludingGravity)&&a.x!=null){if(last)m=Math.hypot(a.x-last.x,a.y-last.y,a.z-last.z);last={x:a.x,y:a.y,z:a.z}}
+  jolt=Math.max(jolt,m);
+}
+async function startSensors(){
+  audio();
+  try{ /* iOS only allows this prompt straight from a tap */
+    if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission();
+  }catch(e){}
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  analyser=ac.createAnalyser();analyser.fftSize=1024;buf=new Float32Array(1024);
+  ac.createMediaStreamSource(stream).connect(analyser);
+  addEventListener('devicemotion',onMotion);
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+}
+
+const MIS={tiptoe:['🦶','Tiptoe','Sneak the sensor phone across the room','Carry the sensor phone to the second phone and hold “I made it” there. You have 2 minutes.',120],
+hide:['🗝️','Hide the clue','Stash an object in 90 seconds','Hide an object, come back and hold the button. Then the others can search for it.',90],
+bomb:['💣','Ticking bomb','Pass the phone round a circle','Pass the sensor phone and tap “Passed!”. The fuse is secret and noise shortens it. Don’t be holding it at the end.',0]};
+const ROLE={gm:['🎩','Game Master','Starts the hunt and triggers scary sounds'],ear:['📡','Second phone','The goal across the room; plays monster sounds'],player:['🏃','Player','Sneaks, passes the bomb or hides the clue'],host:['🎙️','Sensor','Listens for noise']};
+let editing=false,me={role:'player'},isHost=false,mission,state='lobby',S=null,lives=3,floor=-55,cal=[],calEnd=0,endAt=0,nextProwl=0,overSince=0,safeUntil=0,pausedAt=0,result=null,msg='',heat=0,spikes=0,nextSync=0,nextTick=0,rosterKey='';
+const show=id=>{if(!$(id).classList.contains('on')){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}};
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
+const card=(key,d,fn)=>{const b=document.createElement('button');b.className='card';b.innerHTML=`<i>${d[0]}</i><span>${d[1]}<small>${d[2]}</small></span>`;b.onclick=()=>{[...b.parentNode.children].forEach(x=>x.classList.toggle('sel',x===b));fn(key)};return b};
+for(const k in MIS)$('cards').append(card(k,MIS[k],k=>{mission=k;$('rules').hidden=false;$('rules').textContent='📜 '+MIS[k][3];$('bNext').disabled=false}));
+for(const k of ['gm','ear','player']){$('roles').append(card(k,ROLE[k],k=>me.role=k));$('swap').append(card(k,ROLE[k],k=>{me.role=k;hello();$('swap').hidden=true}))}
+$('roles').lastChild.classList.add('sel');
+
+/* profile */
+try{Object.assign($('name'),{value:localStorage.getItem('sj-name')||''});$('av').value=localStorage.getItem('sj-av')||'🦊'}catch(e){}
+if(!$('name').value)$('name').value='Player '+(rnd(10,99)|0);
+function profile(){me.name=$('name').value.trim()||'Unnamed';me.av=$('av').value;$('meTag').textContent=me.av+' '+me.name;try{localStorage.setItem('sj-name',me.name);localStorage.setItem('sj-av',me.av)}catch(e){}hello()}
+const hello=()=>{if(!isHost)tell({hello:{name:me.name,av:me.av,role:me.role}})};
+const tell=o=>conns.forEach(c=>c.open&&c.send(o));
+$('name').oninput=$('av').onchange=profile;profile();
+
+/* networking */
+async function openLobby(){
+  if(isHost){editing=false;show('lobby');return}
+  try{await startSensors()}catch(e){return alert('Allow the microphone, and open the page over https.')}
+  if(isHost)return;isHost=true;me.role='host';$('bEdit').hidden=false;show('lobby');requestAnimationFrame(loop);
+  const c=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rnd(0,31)|0]).join('');
+  const url=location.origin+location.pathname+'?room='+c;
+  if(!window.Peer){$('lTitle').textContent='Solo game';return}
+  peer=new Peer('sj2-'+c);
+  peer.on('error',()=>$('lTitle').textContent='Solo game (no connection)');
+  peer.on('open',()=>{$('lTitle').textContent='Room '+c;$('invite').hidden=false;if(window.QRCode)new QRCode($('qr'),{text:url,width:180,height:180})});
+  $('bShare').onclick=()=>navigator.share?navigator.share({title:'SHIJIMA',url}).catch(()=>{}):navigator.clipboard.writeText(url).then(()=>$('bShare').textContent='Link copied');
+  peer.on('connection',cn=>{conns.push(cn);
+    cn.on('close',()=>conns=conns.filter(x=>x!==cn));
+    cn.on('data',d=>{cn.seen=Date.now();
+      if(d.hello&&['gm','ear','player'].includes(d.hello.role))cn.who={name:String(d.hello.name).slice(0,16),av:String(d.hello.av).slice(0,4),role:d.hello.role};
+      const r=cn.who?.role;
+      if(d.cmd&&r==='gm')command(d.cmd);
+      if(d.cmd==='done'&&r==='ear'&&state==='hunt'&&mission==='tiptoe')finish(true,'You reached the second phone unheard.');
+      if(d.gm&&DUR[d.gm]&&r==='gm'&&state==='hunt')cue(d.gm,Math.sign(d.p));
+    });
+  });
+}
+function enter(){
+  const c=$('code').value.trim().toUpperCase();if(c.length!==4)return $('code').focus();
+  audio();show('lobby');$('lTitle').textContent='Room '+c;
+  const fail=t=>{show('lobby');$('lInfo').textContent=t};
+  if(!window.Peer)return fail('Connection library didn’t load. Reload the page.');
+  peer=new Peer();peer.on('error',()=>fail('Room not found. Open ⚙️ and Leave, then try again.'));
+  peer.on('open',()=>{const cn=peer.connect('sj2-'+c);conns=[cn];
+    cn.on('open',()=>{hello();setInterval(()=>tell({ping:1}),3000);navigator.wakeLock?.request('screen').catch(()=>{})});
+    cn.on('data',d=>{if(DUR[d.s])play(d.s,d.p);if(d.S){S=d.S;render()}});
+    cn.on('close',()=>fail('The sensor phone left the game.'));
+  });
+}
+
+/* game, run by the sensor phone */
+function command(c){
+  const now=performance.now();
+  if(c==='start'&&state==='lobby'){state='cal';cal=[];calEnd=now+3000;lives=+$('nLives').value;spikes=0;msg='Stay silent while it learns your room.';pausedAt=0}
+  if(c==='pause'&&state==='hunt'){if(pausedAt){const d=now-pausedAt;endAt+=d;nextProwl+=d;safeUntil=now+1500;pausedAt=0}else pausedAt=now}
+  if(c==='stop'&&(state==='hunt'||state==='cal'))finish(false,'The round was ended.');
+  if(c==='again'&&state==='over')state='lobby';
+}
+const act=c=>isHost?command(c):tell({cmd:c});
+function hunt(now){
+  cal.sort((a,b)=>a-b);floor=Math.max(-70,cal[cal.length>>1]??-55);state='hunt';
+  endAt=now+(MIS[mission][4]||rnd(30,70))*1000;nextProwl=now+4000;safeUntil=now+1000;overSince=0;
+  msg={tiptoe:'Sneak to the second phone.',hide:'Hide the clue and come back.',bomb:'Pass it on gently.'}[mission];
+}
+function finish(win,text){state='over';result={win,text:text+' Noise strikes: '+spikes+'.'};if(win)cue('win')}
+function caught(moved,now){
+  lives--;spikes++;cue('screech',Math.random()<.5?-1:1);safeUntil=now+3500;
+  if(mission==='bomb')endAt-=8000;
+  msg=(moved?'Sudden movement!':'It heard you!')+' Freeze!';
+  if(lives<=0)finish(false,'It found you.');
+}
+function loop(now){
+  analyser.getFloatTimeDomainData(buf);let sum=0;for(const v of buf)sum+=v*v;
+  const level=20*Math.log10(Math.sqrt(sum/buf.length)+1e-7),masked=now<muteUntil;
+  const noise=masked?0:Math.max(0,(level-floor)/+$('sens').value),move=jolt/(mission==='bomb'?7:3.5);
+  heat=state==='hunt'&&!pausedAt?Math.max(noise,move):0;jolt*=.85;
+  if(state==='cal'){if(!masked)cal.push(level);if(now>calEnd)hunt(now)}
+  if(state==='hunt'&&!pausedAt){
+    if(heat>=1&&now>safeUntil){overSince=overSince||now;if(now-overSince>80||move>=1){overSince=0;caught(move>noise,now)}}else overSince=0;
+  }
+  if(state==='hunt'&&!pausedAt){
+    if(mission==='bomb'&&now>nextTick){cue('tick');nextTick=now+1000}
+    if(now>=endAt){if(mission==='bomb'){cue('screech');finish(false,'Boom! Whoever holds the phone is out.')}else finish(false,'Time ran out.')}
+    else if(now>nextProwl){cue(['step','breath','knock'][rnd(0,3)|0],[-1,0,1][rnd(0,3)|0]);nextProwl=now+rnd(7,14)*1000*+$('freq').value}
+  }
+  if(now>nextSync){nextSync=now+150;
+    const at=pausedAt||now;
+    S={st:state,m:mission,h:heat,lives,msg,result,paused:!!pausedAt,clock:mission==='bomb'?'💣 ??':Math.max(0,Math.ceil((endAt-at)/1000))+'s',
+      roster:[{...me},...conns.filter(c=>c.open&&c.who).map(c=>({...c.who,away:Date.now()-c.seen>10000}))]};
+    tell({S});render();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* every phone draws from the same state */
+function render(){
+  const has=r=>S.roster.some(p=>p.role===r),gm=me.role==='gm';
+  if(S.st!=='lobby')editing=false;
+  if(S.st==='lobby'){if(!editing)show('lobby');
+    const key=JSON.stringify(S.roster);
+    if(key!==rosterKey){rosterKey=key;
+      $('groups').replaceChildren(...['host','gm','ear','player'].map(r=>{const d=document.createElement('div');d.className='group';const t=document.createElement('b');t.textContent=ROLE[r][0]+' '+ROLE[r][1];d.append(t);
+        const list=S.roster.filter(p=>p.role===r);(list.length?list:[null]).forEach(p=>{const l=document.createElement('div');l.textContent=p?p.av+' '+p.name+(p.away?' (away)':''):'Waiting…';d.append(l)});return d}));
+    }
+    const needEar=S.m==='tiptoe'&&!has('ear');
+    $('lInfo').textContent=MIS[S.m][0]+' '+MIS[S.m][1]+(needEar?' · needs a second phone':has('gm')?' · Game Master starts':' · no Game Master yet');
+    $('bRole').hidden=isHost;
+    $('bStart').hidden=!(gm||(isHost&&!has('gm')));$('bStart').disabled=needEar;
+  }else if(S.st==='over'){show('result');$('rIcon').textContent=S.result.win?'🏆':'👹';$('rTitle').textContent=S.result.win?'You survived':'Game over';$('rText').textContent=S.result.text;$('bAgain').hidden=!(gm||isHost)}
+  else{show('play');const live=S.st==='hunt'&&!S.paused;
+    $('lives').textContent='❤️'.repeat(Math.max(0,S.lives));$('clock').textContent=S.st==='hunt'?S.clock:'';
+    const p=S.paused?['Paused','dim']:S.st==='cal'?['Shh…','warn']:S.h>=1?['Too loud!','red']:S.h>.6?['Careful…','warn']:['Silence','safe'];
+    $('phase').textContent=p[0];$('phase').style.color=`var(--${p[1]})`;$('msg').textContent=S.msg;
+    const goal=me.role==='ear'&&S.m==='tiptoe',hidden=isHost&&S.m==='hide';
+    $('bHold').hidden=!(goal||hidden);$('bHold').textContent=goal?'🏁 Hold: I made it':'🗝️ Hold: clue is hidden';$('bHold').disabled=!live;
+    $('bPass').hidden=!(isHost&&S.m==='bomb');$('bPass').disabled=!live;
+    $('pads').hidden=$('bScr').hidden=!gm;$('ctl').hidden=!(gm||(isHost&&!has('gm')));
+    $('bPause').textContent=S.paused?'▶ Resume':'⏸ Pause';
+    document.querySelectorAll('[data-s]').forEach(b=>b.disabled=!live||Date.now()<cool);
+  }
+}
+let amp=0,cool=0,holdT;
+(function wave(t){
+  requestAnimationFrame(wave);if(!S||!$('play').classList.contains('on'))return;
+  const cv=$('wave'),w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,g=cv.getContext('2d');
+  amp+=(Math.min(1.3,S.h)-amp)*.15;
+  const col=S.h>=1?'#ff3b5c':S.h>.6?'#ffbe55':'#5ee6d0';
+  for(let k=0;k<4;k++){g.beginPath();g.strokeStyle=col;g.globalAlpha=1-k*.22;g.lineWidth=3-k*.5;g.shadowColor=col;g.shadowBlur=14;
+    for(let x=0;x<=w;x+=4){const y=h/2+Math.sin(x*.025*(k+1)*.7+t*.003*(k+1))*Math.sin(x/w*Math.PI)*(6+amp*h*.34);g[x?'lineTo':'moveTo'](x,y)}g.stroke()}
+})(0);
+
+/* buttons */
+const open=id=>{document.querySelectorAll('.sheet').forEach(s=>s.hidden=s.id!==id)};
+$('bHelp').onclick=()=>open('help');$('bOpt').onclick=()=>open('opt');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>open());
+$('bTest').onclick=()=>{audio();play('knock')};
+$('bLeave').onclick=()=>{if($('bLeave').dataset.sure)location.href=location.pathname;else{$('bLeave').dataset.sure=1;$('bLeave').textContent='Tap again to leave'}};
+$('bCreate').onclick=()=>show('pick');$('bJoin').onclick=()=>show('join');$('bNext').onclick=()=>show('setup');
+$('bOpen').onclick=openLobby;
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));
+$('bEdit').onclick=()=>{editing=true;$('bOpen').textContent='Save and return to lobby';show('setup')};$('bEnter').onclick=enter;$('bRole').onclick=()=>$('swap').hidden=!$('swap').hidden;
+$('bStart').onclick=()=>act('start');$('bPause').onclick=()=>act('pause');$('bStop').onclick=()=>act('stop');$('bAgain').onclick=()=>act('again');
+$('bPass').onclick=()=>$('msg').textContent=msg='Passed. Next player, stay quiet.';
+$('bHold').onpointerdown=()=>holdT=setTimeout(()=>{if(!isHost)tell({cmd:'done'});else if(state==='hunt')finish(true,'The clue is hidden. Let the search begin.')},2000);
+$('bHold').onpointerup=$('bHold').onpointerleave=$('bHold').onpointercancel=()=>clearTimeout(holdT);
+$('bHold').oncontextmenu=e=>e.preventDefault();
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{cool=Date.now()+2500;tell({gm:b.dataset.s,p:+b.dataset.p||0})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac){ac.resume();navigator.wakeLock?.request('screen').catch(()=>{})}});
+const invited=new URLSearchParams(location.search).get('room');
+if(invited){$('code').value=invited.toUpperCase().slice(0,4);show('join')}
+</script></body></html>
